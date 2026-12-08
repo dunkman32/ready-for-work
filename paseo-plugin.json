@@ -1,0 +1,7 @@
+{
+  "id": "ready-for-work",
+  "name": "Ready for work",
+  "description": "Keeps the Paseo host awake while agents work, also with the MacBook lid closed.",
+  "media": [],
+  "requirements": { "paseo": ">=0.11.0" }
+}
