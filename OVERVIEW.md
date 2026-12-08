@@ -6,7 +6,7 @@ Each workspace header gets a button with three modes: **While an agent is workin
 
 **Stay awake with lid closed** is a macOS option, off by default. While the plugin holds the host awake, it runs `pmset disablesleep 1`, and it runs `pmset disablesleep 0` when the hold ends. `caffeinate` alone can't override lid-close sleep.
 
-Setup: `pmset` needs root, so the option needs a sudoers rule that allows only these two commands without a password. The info button next to the option shows the commands to install, show and remove the rule. Turn the option off before you remove the rule; without the rule the plugin can't turn sleep back on.
+Setup: `pmset` needs root, so the option needs a sudoers rule that allows only these two commands without a password. The info button next to the option shows the commands to install, show and remove the rule, and to check the current state. Without the rule, turning the option on opens these steps instead. Turn the option off before you remove the rule; without the rule the plugin can't turn sleep back on.
 
 If the plugin process stops without cleanup, a watchdog process turns sleep back on within 5 seconds. While the option is active the Mac doesn't sleep in a bag either.
 

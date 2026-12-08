@@ -14,6 +14,7 @@ export const statusRpc = defineRpc({
     commandError: z.string().nullable(),
     lidHolding: z.boolean(),
     lidError: z.string().nullable(),
+    lidRuleInstalled: z.boolean().nullable(),
   }),
 });
 

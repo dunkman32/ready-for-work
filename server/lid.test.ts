@@ -1,8 +1,42 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { LidGuard, type LidCommands } from "./lid.js";
+import { hasPasswordlessPmset, LidGuard, type LidCommands } from "./lid.js";
 
-function fakeCommands(options: { sleepDisabled?: boolean; writeError?: Error } = {}) {
+const LISTING_HEADER = "User alice may run the following commands on host:\n    (ALL) ALL\n";
+
+test("the installed rule allows pmset without a password", () => {
+  assert.equal(
+    hasPasswordlessPmset(
+      `${LISTING_HEADER}    (root) NOPASSWD: /usr/bin/pmset -a disablesleep 0, /usr/bin/pmset -a disablesleep 1\n`,
+    ),
+    true,
+  );
+});
+
+test("the rule is found when sudo wraps it at 80 columns", () => {
+  assert.equal(
+    hasPasswordlessPmset(
+      `${LISTING_HEADER}    (root) NOPASSWD: /usr/bin/pmset -a disablesleep 0, /usr/bin/pmset -a\n        disablesleep 1\n`,
+    ),
+    true,
+  );
+});
+
+test("an admin entry that needs a password does not count as the rule", () => {
+  assert.equal(hasPasswordlessPmset(LISTING_HEADER), false);
+});
+
+test("a NOPASSWD entry for another command does not count as the rule", () => {
+  assert.equal(hasPasswordlessPmset(`${LISTING_HEADER}    (root) NOPASSWD: /usr/sbin/softwareupdate\n`), false);
+});
+
+test("passwordless sudo for everything also allows pmset", () => {
+  assert.equal(hasPasswordlessPmset(`${LISTING_HEADER}    (ALL) NOPASSWD: ALL\n`), true);
+});
+
+function fakeCommands(
+  options: { sleepDisabled?: boolean; writeError?: Error; ruleInstalled?: boolean } = {},
+) {
   const state = { sleepDisabled: options.sleepDisabled ?? false };
   const writes: boolean[] = [];
   const watchdogs: { killed: boolean }[] = [];
@@ -27,9 +61,17 @@ function fakeCommands(options: { sleepDisabled?: boolean; writeError?: Error } =
         },
       };
     },
+    async canSetSleepDisabled() {
+      return options.ruleInstalled ?? true;
+    },
   };
   return { commands, state, writes, watchdogs, reads: () => reads };
 }
+
+test("ruleInstalled reports whether pmset may run without a password", async () => {
+  assert.equal(await new LidGuard(fakeCommands({ ruleInstalled: false }).commands).ruleInstalled(), false);
+  assert.equal(await new LidGuard(fakeCommands().commands).ruleInstalled(), true);
+});
 
 test("holding disables sleep once and starts one watchdog", async () => {
   const fake = fakeCommands();

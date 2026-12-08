@@ -195,7 +195,7 @@ export default function contribute(
     console.error("[keep-awake] startup reconcile failed:", error);
   });
 
-  server.handle(statusRpc, (_input, context) => {
+  server.handle(statusRpc, async (_input, context) => {
     capture(context);
     return {
       platform: process.platform,
@@ -210,6 +210,7 @@ export default function contribute(
       commandError: suppressor.commandError,
       lidHolding: lid.holding,
       lidError: lid.error,
+      lidRuleInstalled: process.platform === "darwin" ? await lid.ruleInstalled() : null,
     };
   });
 

@@ -13,6 +13,7 @@ export interface LidCommands {
   readSleepDisabled(): Promise<boolean>;
   writeSleepDisabled(disabled: boolean): Promise<void>;
   startWatchdog(): { kill(): boolean };
+  canSetSleepDisabled(): Promise<boolean>;
 }
 
 export const pmsetCommands: LidCommands = {
@@ -28,7 +29,29 @@ export const pmsetCommands: LidCommands = {
     child.unref();
     return child;
   },
+  async canSetSleepDisabled() {
+    try {
+      const { stdout } = await execFileAsync(SUDO, ["-n", "-l"]);
+      return hasPasswordlessPmset(stdout);
+    } catch {
+      return false;
+    }
+  },
 };
+
+// `sudo -l <command>` also says yes for admins who need a password, so read the NOPASSWD entries.
+// Without a terminal sudo wraps entries at 80 columns and indents the continuation by 8 spaces.
+export function hasPasswordlessPmset(listing: string): boolean {
+  return listing
+    .replace(/\n {8,}/g, " ")
+    .split("\n")
+    .filter((line) => line.includes("NOPASSWD:"))
+    .some(
+      (line) =>
+        /NOPASSWD:\s*ALL\s*$/.test(line) ||
+        (line.includes(`${PMSET} -a disablesleep 0`) && line.includes(`${PMSET} -a disablesleep 1`)),
+    );
+}
 
 export class LidGuard {
   private queue: Promise<void> = Promise.resolve();
@@ -43,6 +66,10 @@ export class LidGuard {
 
   get error(): string | null {
     return this.lastError;
+  }
+
+  ruleInstalled(): Promise<boolean> {
+    return this.commands.canSetSleepDisabled();
   }
 
   sync(want: boolean): Promise<void> {

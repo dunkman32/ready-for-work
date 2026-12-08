@@ -40,7 +40,10 @@ const MONO = Platform.select({
   default: "ui-monospace, SFMono-Regular, Menlo, monospace",
 });
 
-export function SudoersInfo({ theme }: Pick<PluginButtonContentProps, "theme">) {
+export function SudoersInfo({
+  theme,
+  setupNeeded,
+}: Pick<PluginButtonContentProps, "theme"> & { setupNeeded: boolean }) {
   const toast = useToast();
   const [copied, setCopied] = useState<string | null>(null);
 
@@ -60,6 +63,8 @@ export function SudoersInfo({ theme }: Pick<PluginButtonContentProps, "theme">) 
           borderWidth: 1,
           borderColor: theme.colors.border,
         },
+        panelSetup: { borderColor: theme.colors.accent },
+        callout: { color: theme.colors.foreground, fontSize: 12.5, lineHeight: 18 },
         title: { color: theme.colors.foregroundMuted, fontSize: 11, fontWeight: "600", letterSpacing: 0.4 },
         item: { gap: 4 },
         itemHeader: { flexDirection: "row", alignItems: "baseline", gap: 6 },
@@ -84,7 +89,10 @@ export function SudoersInfo({ theme }: Pick<PluginButtonContentProps, "theme">) 
   );
 
   return (
-    <View style={styles.panel}>
+    <View style={[styles.panel, setupNeeded && styles.panelSetup]}>
+      {setupNeeded ? (
+        <Text style={styles.callout}>Run Install rule in Terminal, then turn the switch on.</Text>
+      ) : null}
       <Text style={styles.title}>RUN IN TERMINAL</Text>
       {COMMANDS.map((item) => {
         const done = copied === item.id;

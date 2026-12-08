@@ -13,6 +13,7 @@ import type {
 } from "@getpaseo/plugin/server";
 import { keepAwakeSettings } from "./shared/settings.js";
 import { statusRpc, type KeepAwakeStatus } from "./shared/status.js";
+import { LidGuard } from "./server/lid.js";
 import type { SubagentUpdate } from "./server/subagents.js";
 import { HoldTracker } from "./server/tracker.js";
 import { SleepSuppressor, type SpawnFn } from "./server/suppressor.js";
@@ -492,8 +493,14 @@ test("status holdReason reflects agents, subagents, and the release countdown", 
   const suppressor = new SleepSuppressor("darwin", 999, spawnFn);
   const feed = fakeSubagentFeed();
   const paseo = fakePaseoWithRunning([], feed);
+  const lid = new LidGuard({
+    readSleepDisabled: async () => false,
+    writeSleepDisabled: async () => {},
+    startWatchdog: () => ({ kill: () => true }),
+    canSetSleepDisabled: async () => true,
+  });
 
-  const cleanup = contribute(context, { tracker, suppressor });
+  const cleanup = contribute(context, { tracker, suppressor, lid });
   t.after(cleanup);
   t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
 

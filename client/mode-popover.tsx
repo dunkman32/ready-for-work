@@ -33,6 +33,7 @@ export function KeepAwakeModePopover({ theme, layout }: PluginButtonContentProps
     refetchInterval: 3_000,
   });
   const notMac = status.data !== undefined && status.data.platform !== "darwin";
+  const ruleMissing = status.data?.lidRuleInstalled === false;
   const [showSudoers, setShowSudoers] = useState(false);
   const mode = values?.mode ?? "auto";
   const busy = !ready || settings.saving;
@@ -180,9 +181,15 @@ export function KeepAwakeModePopover({ theme, layout }: PluginButtonContentProps
           theme={theme}
           icon="Laptop"
           label="Stay awake with lid closed"
-          hint={notMac ? "macOS only" : undefined}
+          hint={notMac ? "macOS only" : ruleMissing ? "Setup needed" : undefined}
           value={values?.keepAwakeWithLidClosed ?? false}
-          onValueChange={(next) => void write({ keepAwakeWithLidClosed: next })}
+          onValueChange={(next) => {
+            if (next && ruleMissing) {
+              setShowSudoers(true);
+              return;
+            }
+            void write({ keepAwakeWithLidClosed: next });
+          }}
           disabled={busy || notMac}
           accessory={
             <Pressable
@@ -202,7 +209,7 @@ export function KeepAwakeModePopover({ theme, layout }: PluginButtonContentProps
         />
       </View>
 
-      {showSudoers ? <SudoersInfo theme={theme} /> : null}
+      {showSudoers ? <SudoersInfo theme={theme} setupNeeded={ruleMissing} /> : null}
 
       {errors.map((error) => (
         <View key={error} style={styles.error}>
