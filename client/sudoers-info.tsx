@@ -5,7 +5,13 @@ import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
 const RULE_PATH = "/etc/sudoers.d/lid-awake";
 
-const COMMANDS: readonly { id: string; label: string; command: string; note?: string }[] = [
+const COMMANDS: readonly {
+  id: string;
+  label: string;
+  command: string;
+  hint?: string;
+  note?: string;
+}[] = [
   {
     id: "install",
     label: "Install rule",
@@ -14,6 +20,12 @@ const COMMANDS: readonly { id: string; label: string; command: string; note?: st
       ` && visudo -cf "$f" && sudo install -m 0440 -o root -g wheel "$f" ${RULE_PATH}; rm -f "$f"`,
   },
   { id: "show", label: "Show rule", command: `sudo cat ${RULE_PATH}` },
+  {
+    id: "check",
+    label: "Check state",
+    hint: "1 = awake with lid closed",
+    command: "pmset -g | grep SleepDisabled",
+  },
   {
     id: "remove",
     label: "Remove rule",
@@ -53,6 +65,7 @@ export function SudoersInfo({ theme }: Pick<PluginButtonContentProps, "theme">) 
         itemHeader: { flexDirection: "row", alignItems: "baseline", gap: 6 },
         label: { color: theme.colors.foreground, fontSize: 12.5, fontWeight: "500" },
         note: { color: theme.colors.statusWarning, fontSize: 11 },
+        hint: { color: theme.colors.foregroundMuted, fontSize: 11 },
         code: {
           flexDirection: "row",
           alignItems: "flex-start",
@@ -79,6 +92,7 @@ export function SudoersInfo({ theme }: Pick<PluginButtonContentProps, "theme">) 
           <View key={item.id} style={styles.item}>
             <View style={styles.itemHeader}>
               <Text style={styles.label}>{item.label}</Text>
+              {item.hint ? <Text style={styles.hint}>{item.hint}</Text> : null}
               {item.note ? <Text style={styles.note}>{item.note}</Text> : null}
             </View>
             <View style={styles.code}>

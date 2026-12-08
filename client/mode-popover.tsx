@@ -2,7 +2,7 @@ import { type PluginButtonContentProps, useRpc, useSettings } from "@getpaseo/pl
 import { Icon } from "@getpaseo/plugin/client/react-native";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useMemo, useState } from "react";
-import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import {
   KEEP_AWAKE_MODES,
   keepAwakeSettings,
@@ -248,6 +248,8 @@ function OptionRow({
         labelLine: { flexDirection: "row", alignItems: "center", gap: 6 },
         label: { color: theme.colors.foreground, fontSize: 13.5 },
         hint: { color: theme.colors.foregroundMuted, fontSize: 11.5 },
+        track: { width: 40, height: 24, padding: 3, borderRadius: 12, justifyContent: "center" },
+        thumb: { width: 18, height: 18, borderRadius: 9, backgroundColor: theme.colors.accentForeground },
       }),
     [theme],
   );
@@ -264,15 +266,23 @@ function OptionRow({
         </View>
         {hint ? <Text style={styles.hint}>{hint}</Text> : null}
       </View>
-      <Switch
+      <Pressable
+        accessibilityRole="switch"
         accessibilityLabel={label}
-        value={value}
-        onValueChange={onValueChange}
+        accessibilityState={{ checked: value, disabled }}
         disabled={disabled}
-        trackColor={{ false: theme.colors.surface2, true: theme.colors.accent }}
-        thumbColor={theme.colors.accentForeground}
-        ios_backgroundColor={theme.colors.surface2}
-      />
+        onPress={() => onValueChange(!value)}
+        style={[
+          styles.track,
+          {
+            alignItems: value ? "flex-end" : "flex-start",
+            backgroundColor: value ? theme.colors.accent : theme.colors.border,
+            opacity: disabled ? 0.5 : 1,
+          },
+        ]}
+      >
+        <View style={styles.thumb} />
+      </Pressable>
     </View>
   );
 }
